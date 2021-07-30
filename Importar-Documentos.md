@@ -262,7 +262,6 @@ class DocumentsImport {
             "document": doc.name,
             "type": doc.type,
             "name": fileName,
-            "content": doc.filename,
             "docTypeId": self.#docTypeId,
             "docTypeFields": self.#docType.fields,
             "hasPhisicalStorage": false,

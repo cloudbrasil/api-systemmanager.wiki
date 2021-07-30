@@ -110,7 +110,7 @@ class DocumentsImport {
             self.#timer = new Timer();
         }
         self.#userLog = log;
-        self.#api = new APISystemManager();
+        self.#api = new APISystemManager({ uri: self.#baseUrl });
     }
 
     #log(message, content) {

@@ -1,4 +1,3 @@
-```
 const _ = require('lodash');
 const APISystemManager = require('@docbrasil/api-systemmanager');
 const FS = require('fs');
@@ -58,6 +57,7 @@ class Timer {
 class DocumentsImport {
 
     #userApiKey;
+    #orgProcessId;
     #areaId;
     #baseUrl;
     #user;
@@ -76,6 +76,7 @@ class DocumentsImport {
      * @param params.userApiKey {string} A chave de API de uma usuário para integração. O usuário necessita ter permissão para acessar a DocArea e o Tipo de Documento.
      * @param params.areaId {string} o _id da DocArea no Administrador
      * @param params.docTypeId {string}  o _id do Tipo do Documento no Administrador
+     * @param params.orgProcessId {string}  o _id do processo de uma organização
      * @param params.baseUrl {string=https://cloudbrasil.io} (optional) A URL para o servidor
      * @param params.directory {string} O caminho completo para o diretório que contêm os documentos para serem importados
      * @param params.useTimer {boolean=false} Se usa-se o Timer para registrar os tempos de execução da importção dos documentos
@@ -99,6 +100,7 @@ class DocumentsImport {
             log = true,
         } = params;
         self.#userApiKey = userApiKey;
+        self.#orgProcessId = orgProcessId;
         self.#areaId = areaId;
         self.#baseUrl = baseUrl;
         self.#docTypeId = docTypeId;
@@ -110,7 +112,7 @@ class DocumentsImport {
             self.#timer = new Timer();
         }
         self.#userLog = log;
-        self.#api = new APISystemManager({ uri: self.#baseUrl });
+        self.#api = new APISystemManager();
     }
 
     #log(message, content) {
@@ -262,6 +264,7 @@ class DocumentsImport {
             "document": doc.name,
             "type": doc.type,
             "name": fileName,
+            "content": doc.filename,
             "docTypeId": self.#docTypeId,
             "docTypeFields": self.#docType.fields,
             "hasPhisicalStorage": false,
@@ -374,11 +377,40 @@ class DocumentsImport {
                 }
             }
         }
+
+        // start the process with all the files
+
+        await self.startProcess(self.files);
+
         if(self.#useTimer) {
             self.timer.log(`Files Uploaded: ${total}`);
         }
     }
+
+    /**
+     * Para cada arquivo lido e documento criado, em createdDoc, será enviado
+     * como payload para iniciar o processo.
+     * O orgProcessId está no constructor
+     * @param files
+     * @return {Promise<void>}
+     */
+    async startProcess(files = []) {
+        const self = this;
+        // prepare the document data
+        const selectedDocs = [];
+        for(const item of files) {
+            const { createdDoc } = item;
+            selectedDocs.push(createdDoc);
+        }
+
+        const payload = { selectedDocs };
+        const startOpts = {
+            processId: self.#orgProcessId,
+            orgId: self.#user.orgId,
+            payload
+        };
+        await self.#api.process.start(startOpts, self.#user.sessionId);
+    }
 }
 
 module.exports = DocumentsImport;
-```

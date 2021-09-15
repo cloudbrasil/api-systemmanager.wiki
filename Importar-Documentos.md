@@ -1,4 +1,4 @@
-const _ = require('lodash');
+`const _ = require('lodash');
 const APISystemManager = require('@docbrasil/api-systemmanager');
 const FS = require('fs');
 const Path = require('path');
@@ -414,3 +414,4 @@ class DocumentsImport {
 }
 
 module.exports = DocumentsImport;
+`
